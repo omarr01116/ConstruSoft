@@ -1,0 +1,26 @@
+using ConstruSoftTicket.Application.DTOs;
+using ConstruSoftTicket.Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ConstruSoftTicket.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+
+public class TicketController : ControllerBase
+{
+    private readonly ITicketService ticketService;
+
+    public TicketController(ITicketService ticketService)
+    {
+        this.ticketService = ticketService;
+    }
+
+    [HttpPost]
+
+    public IActionResult crear([FromBody] CreateTicketDto dto)
+    {
+        ticketService.CrearTicket(dto);
+        return Ok(new {mensaje = "Ticket registrado correctamente"});
+    }
+}
