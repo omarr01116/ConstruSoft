@@ -9,6 +9,8 @@ export default function CreateTicket() {
     descripcion: ""
   });
 
+  const [errors, setErrors] = useState({});
+
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -20,44 +22,65 @@ export default function CreateTicket() {
       ...formData,
       [name]: value
     });
+
+    setErrors({
+      ...errors,
+      [name]:""
+    });
   };
 
-  const isFormValid = () => {
-    return (
-      formData.titulo.trim().length > 0 &&
-      formData.descripcion.trim().length > 0
-    );
-  };
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.titulo.trim()) {
+      newErrors.titulo = "El titulo es obligatorio.";
+    } else if (formData.titulo.trim().length < 5) {
+      newErrors.titulo = "El titulo debe tener  al menos 5 caracteres.";
+    }
+
+    if (!formData.descripcion.trim()) {
+      newErrors.descripcion = "La descripcion es obligatoria.";
+    } else if (formData.descripcion.trim().length < 10) {
+      newErrors.descripcion = "El titulo debe tener  al menos 10 caracteres.";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+
+  }
 const handleSubmit = async (event) => {
   event.preventDefault();
 
-  if (!isFormValid()) {
-    setMessageType("error");
-    setMessage("Debe completar el título y la descripción del ticket.");
+  setMessage("");
+  setMessageType("");
+
+  if (!validateForm()) {
     return;
   }
 
   try {
     setIsSubmitting(true);
-    setMessage("");
-    setMessageType("");
 
     const result = await createTicket({
-      Titulo: formData.titulo.trim(),
-      Descripcion: formData.descripcion.trim()
+      titulo: formData.titulo.trim(),
+      descripcion: formData.descripcion.trim()
     });
 
     setMessageType("success");
-    setMessage(result.mensaje || "Ticket registrado correctamente.");
+    setMessage(result.mensaje);
 
     setFormData({
       titulo: "",
       descripcion: ""
     });
+
+    setErrors({});
   } catch (error) {
+    console.error(error);
+
     setMessageType("error");
-    setMessage("No se pudo registrar el ticket. Revise la conexión con la API.");
-    console.error("Error al registrar ticket:", error);
+    setMessage("no se pudo registrar el ticket. verifique la informacion ingresada.");
   } finally {
     setIsSubmitting(false);
   }
@@ -65,11 +88,6 @@ const handleSubmit = async (event) => {
 return (
     <main>
       <h1>Registro de Ticket</h1>
-
-      <p>
-        Complete la información básica de la incidencia técnica. Los datos
-        ingresados deben ser claros para facilitar su atención posterior.
-      </p>
 
       <form onSubmit={handleSubmit}>
         <InputField
@@ -79,6 +97,7 @@ return (
           placeholder="Ejemplo: PC no enciende"
           required={true}
           onChange={handleChange}
+          error={errors.titulo}
         />
 
         <div>
@@ -93,6 +112,12 @@ return (
             rows="5"
             onChange={handleChange}
           />
+
+          {errors.descripcion && (
+             <p>
+              {errors.descripcion}
+             </p>
+          )}
         </div>
 
         <button type="submit" disabled={isSubmitting}>

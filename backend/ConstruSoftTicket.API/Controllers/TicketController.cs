@@ -20,7 +20,13 @@ public class TicketController : ControllerBase
 
     public IActionResult crear([FromBody] CreateTicketDto dto)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
         ticketService.CrearTicket(dto);
+        
         return Ok(new {mensaje = "Ticket registrado correctamente"});
     }
 }
