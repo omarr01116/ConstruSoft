@@ -1,56 +1,106 @@
 import { useState } from "react";
+import InputField from "../components/InputField";
+import FormMessage from "../components/FormMessage";
+import { createTicket } from "../services/ticketService";
 
 export default function CreateTicket() {
-  const [titulo, setTitulo] = useState("");
-  const [descripcion, setDescripcion] = useState("");
+  const [formData, setFormData] = useState({
+    titulo: "",
+    descripcion: ""
+  });
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const response = await fetch("http://localhost:5016/api/ticket", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        titulo,
-        descripcion,
-      }),
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData({
+      ...formData,
+      [name]: value
     });
-
-    if (response.ok) {
-      alert("Ticket registrado correctamente");
-      setTitulo("");
-      setDescripcion("");
-    } else {
-      alert("Error al registrar el ticket");
-    }
   };
 
-  return (
-    <div>
-      <h1>Ticket Registration</h1>
+  const isFormValid = () => {
+    return (
+      formData.titulo.trim().length > 0 &&
+      formData.descripcion.trim().length > 0
+    );
+  };
+const handleSubmit = async (event) => {
+  event.preventDefault();
+
+  if (!isFormValid()) {
+    setMessageType("error");
+    setMessage("Debe completar el título y la descripción del ticket.");
+    return;
+  }
+
+  try {
+    setIsSubmitting(true);
+    setMessage("");
+    setMessageType("");
+
+    const result = await createTicket({
+      Titulo: formData.titulo.trim(),
+      Descripcion: formData.descripcion.trim()
+    });
+
+    setMessageType("success");
+    setMessage(result.mensaje || "Ticket registrado correctamente.");
+
+    setFormData({
+      titulo: "",
+      descripcion: ""
+    });
+  } catch (error) {
+    setMessageType("error");
+    setMessage("No se pudo registrar el ticket. Revise la conexión con la API.");
+    console.error("Error al registrar ticket:", error);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+return (
+    <main>
+      <h1>Registro de Ticket</h1>
+
+      <p>
+        Complete la información básica de la incidencia técnica. Los datos
+        ingresados deben ser claros para facilitar su atención posterior.
+      </p>
 
       <form onSubmit={handleSubmit}>
-        <div>
-          <label>Title</label>
-          <input
-            type="text"
-            value={titulo}
-            onChange={(event) => setTitulo(event.target.value)}
-          />
-        </div>
+        <InputField
+          label="Título del ticket"
+          name="titulo"
+          value={formData.titulo}
+          placeholder="Ejemplo: PC no enciende"
+          required={true}
+          onChange={handleChange}
+        />
 
         <div>
-          <label>Description</label>
+          <label htmlFor="descripcion">Descripción de la incidencia</label>
+
           <textarea
-            value={descripcion}
-            onChange={(event) => setDescripcion(event.target.value)}
+            id="descripcion"
+            name="descripcion"
+            value={formData.descripcion}
+            placeholder="Describa brevemente el problema encontrado"
+            required
+            rows="5"
+            onChange={handleChange}
           />
         </div>
 
-        <button type="submit">Register Ticket</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Registrando..." : "Registrar ticket"}
+        </button>
       </form>
-    </div>
+
+      <FormMessage type={messageType} message={message} />
+    </main>
   );
 }
